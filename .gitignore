@@ -1,0 +1,47 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# Docker y despliegue local (se mantienen fuera de este repositorio)
+Dockerfile
+docker-compose*.yml
+docker-compose*.yaml
+compose*.yml
+compose*.yaml
+
+# Python: cachés, entornos y archivos compilados
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.envdir/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Bases de datos, copias y volcados con datos locales
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.dump
+*.sql
+*.csv
+*.parquet
+data/
+database/
+backups/
+
+# Logs y archivos del sistema/editor
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

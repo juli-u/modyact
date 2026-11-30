@@ -1,0 +1,1069 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{\n  $json.estado\n    ? `🏨 Consulta de tarifa hotelera\n\nEmpresa: ${$json.empresa}\nHotel: ${$json.hotel}\nPeriodo: ${$json.periodo}\nHabitación: ${$json.tipo_habitacion}\n\n💰 Tarifa: $${Number($json.tarifa).toLocaleString('es-CO')} COP`\n    : `No fue posible consultar la tarifa: ${$json.mensaje || 'no se encontró una tarifa para los datos solicitados.'}`\n}}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2000,
+        -256
+      ],
+      "id": "0a475d72-b8cd-42a9-89c9-30abb1a4a0d1",
+      "name": "Send a text message",
+      "webhookId": "1010297d-6a5f-4b96-b25a-9493d638a8fb",
+      "credentials": {
+        "telegramApi": {
+          "id": "3JXx0agcPc4zpx5U",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -640,
+        -304
+      ],
+      "id": "c762afee-e179-4b4c-bdfc-46b5d6ed3d09",
+      "name": "Telegram Trigger",
+      "webhookId": "909b571f-6cc9-41fb-b603-be689dbd9809",
+      "credentials": {
+        "telegramApi": {
+          "id": "3JXx0agcPc4zpx5U",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "=\n{{\n  'INSTRUCCIÓN: Extrae los datos de la consulta NUEVA a partir del mensaje actual del cliente. Si el mensaje menciona un hotel, empresa, periodo o habitación, utiliza esos datos. No reemplaces datos mencionados en el mensaje actual por los datos guardados anteriormente. Usa los datos pendientes solo para campos que el cliente no haya mencionado y que necesite completar.\\n\\n' +\n  'MENSAJE ACTUAL DEL CLIENTE:\\n' +\n  $('Telegram Trigger').item.json.message.text +\n  '\\n\\nDATOS DE LA CONSULTA PENDIENTE (solo como contexto):\\n' +\n  'Empresa: ' + ($json.empresa || '') +\n  '\\nHotel: ' + ($json.hotel || '') +\n  '\\nPeriodo: ' + ($json.periodo || '') +\n  '\\nTipo de habitación: ' + ($json.tipo_habitacion || '') +\n  '\\nDatos faltantes: ' + ($json.faltantes || '')\n}}\n",
+        "schemaType": "manual",
+        "inputSchema": "\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"empresa\": {\n      \"type\": \"string\",\n      \"description\": \"Nombre de la empresa escrito expresamente por el usuario. Conserva el nombre tal como fue escrito, sin expandir abreviaturas, completar nombres parciales ni deducir la empresa por el contexto. Por ejemplo, si escribe ABB, devuelve ABB, nunca ABB COLOMBIA LTDA. Si no menciona una empresa, devuelve una cadena vacía.\"\n    },\n    \"hotel\": {\n      \"type\": \"string\",\n      \"description\": \"Nombre del hotel escrito expresamente por el usuario. No completes nombres parciales ni deduzcas el hotel por el contexto. Por ejemplo, si escribe Capital, devuelve Capital, no GHL HOTEL CAPITAL. Si no menciona un hotel, devuelve una cadena vacía.\"\n    },\n    \"periodo\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"LUNES - VIERNES\",\n        \"FIN DE SEMANA\",\n        \"\"\n      ],\n      \"description\": \"Devuelve LUNES - VIERNES solo si el usuario indica claramente lunes a viernes, entre semana o días laborables. Devuelve FIN DE SEMANA solo si indica claramente fin de semana. No deduzcas ni supongas el periodo. Si no está indicado claramente, devuelve una cadena vacía.\"\n    },\n    \"tipo_habitacion\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"SGL\",\n        \"DBL\",\n        \"\"\n      ],\n      \"description\": \"Devuelve SGL si el usuario solicita claramente una habitación sencilla, individual o single. Devuelve DBL si solicita claramente una habitación doble o double. Si no está indicado claramente, devuelve una cadena vacía.\"\n    }\n  },\n  \"required\": [\n    \"empresa\",\n    \"hotel\",\n    \"periodo\",\n    \"tipo_habitacion\"\n  ],\n  \"additionalProperties\": false\n}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        -96
+      ],
+      "id": "7b12b142-ad32-45ab-b220-b22c996af8d1",
+      "name": "Information Extractor",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        928,
+        144
+      ],
+      "id": "993ab4ce-020b-45b0-b291-a4c1d8f7b251",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "LSbkBy6SLrUzWHgO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ad6b7943-e876-4c52-ab94-1261912ed1ed",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1552,
+        -240
+      ],
+      "id": "acb0ab82-7db3-4436-a768-db43d0338af0",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ \n  $json.faltantes\n    ? 'Para consultar la tarifa necesito que me aclares los siguientes datos:\\n\\n- ' + $json.faltantes.replace(/, /g, '\\n- ')\n    : 'No pude identificar los datos necesarios. Por favor, reformula tu consulta.'\n}}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        -64
+      ],
+      "id": "b4254384-a584-40d8-9877-9491ac8509b2",
+      "name": "Send a text message1",
+      "webhookId": "29a8f606-8468-42cc-859e-4035d7f4062f",
+      "credentials": {
+        "telegramApi": {
+          "id": "3JXx0agcPc4zpx5U",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst datos = $json.output ?? {};\nconst original = $(\"Merge\").first().json;\nconst detectado = $(\"Interpretar respuesta\").first().json;\n\nconst limpiar = (valor) => String(valor ?? \"\").trim();\nconst normalizar = (valor) => limpiar(valor).toUpperCase();\n\nconst empresaAnterior = limpiar(original.empresa);\nconst hotelAnterior = limpiar(original.hotel);\nconst periodoAnterior = normalizar(original.periodo);\nconst tipoAnterior = normalizar(original.tipo_habitacion);\nconst faltantesAnterior = limpiar(original.faltantes).toLowerCase();\n\nconst empresaNueva = limpiar(datos.empresa);\nconst hotelNuevo = limpiar(datos.hotel);\nconst periodoNuevo = normalizar(datos.periodo);\nconst tipoNuevo = normalizar(datos.tipo_habitacion);\n\nconst periodoDetectado = normalizar(detectado.periodo_respuesta);\nconst tipoDetectado = normalizar(detectado.tipo_respuesta);\n\nconst mensajeActual = limpiar(\n  $(\"Telegram Trigger\").first().json.message?.text\n).toUpperCase();\n\n// Solo considerar que completa una consulta pendiente\n// si el mensaje actual parece responder a un dato faltante.\nconst hayPendiente =\n  faltantesAnterior.includes(\"periodo\") ||\n  faltantesAnterior.includes(\"habitación\") ||\n  faltantesAnterior.includes(\"empresa\") ||\n  faltantesAnterior.includes(\"hotel\");\n\nconst mencionaHotelNuevo =\n  hotelNuevo &&\n  mensajeActual.includes(hotelNuevo.toUpperCase());\n\nconst mencionaEmpresaNueva =\n  empresaNueva &&\n  mensajeActual.includes(empresaNueva.toUpperCase());\n\nconst respuestaPendiente =\n  hayPendiente &&\n  !mencionaHotelNuevo &&\n  !mencionaEmpresaNueva &&\n  (\n    [\"LUNES - VIERNES\", \"FIN DE SEMANA\"].includes(periodoDetectado) ||\n    [\"SGL\", \"DBL\"].includes(tipoDetectado) ||\n    !!periodoNuevo ||\n    !!tipoNuevo\n  );\n\n// Los datos nuevos tienen prioridad.\n// Se reutilizan los anteriores únicamente al completar\n// una consulta pendiente.\nconst empresa = empresaNueva ||\n  (respuestaPendiente ? empresaAnterior : \"\");\n\nconst hotel = hotelNuevo ||\n  (respuestaPendiente ? hotelAnterior : \"\");\n\nconst periodo = periodoNuevo ||\n  periodoDetectado ||\n  (respuestaPendiente ? periodoAnterior : \"\");\n\nconst tipo = tipoNuevo ||\n  tipoDetectado ||\n  (respuestaPendiente ? tipoAnterior : \"\");\n\nconst faltantes = [];\n\nif (!empresa) faltantes.push(\"nombre de la empresa\");\nif (!hotel) faltantes.push(\"nombre del hotel\");\n\nif (![\"LUNES - VIERNES\", \"FIN DE SEMANA\"].includes(periodo)) {\n  faltantes.push(\"periodo (lunes a viernes o fin de semana)\");\n}\n\nif (![\"SGL\", \"DBL\"].includes(tipo)) {\n  faltantes.push(\"tipo de habitación (SGL o DBL)\");\n}\n\nreturn {\n  json: {\n    ...original,\n    ...$json,\n    chat_id: String(\n      original.chat_id ??\n      detectado.message?.chat?.id ??\n      $(\"Telegram Trigger\").first().json.message.chat.id\n    ),\n    empresa,\n    hotel,\n    periodo,\n    tipo_habitacion: tipo,\n    valido: faltantes.length === 0,\n    faltantes\n  }\n};\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "8bfd679e-cb21-44fb-863e-d91c71bff594",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5nh0z4QEqGtCV15w",
+          "mode": "list",
+          "cachedResultName": "consultas_pendientes",
+          "cachedResultUrl": "/projects/4dZV7Oj21QH4pnIX/datatables/5nh0z4QEqGtCV15w"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($json.chat_id) }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ String($json.chat_id) }}",
+            "empresa": "={{ $json.empresa }}",
+            "hotel": "={{ $json.hotel }}",
+            "periodo": "={{ $json.periodo }}",
+            "tipo_habitacion": "={{ $json.tipo_habitacion }}",
+            "faltantes": "={{ $json.faltantes.join(', ') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "empresa",
+              "displayName": "empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hotel",
+              "displayName": "hotel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "periodo",
+              "displayName": "periodo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tipo_habitacion",
+              "displayName": "tipo_habitacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faltantes",
+              "displayName": "faltantes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1776,
+        -64
+      ],
+      "id": "969c1ef2-45de-455e-8720-f2934d847f48",
+      "name": "Upsert row(s)",
+      "executeOnce": true,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "5nh0z4QEqGtCV15w",
+          "mode": "list",
+          "cachedResultName": "consultas_pendientes",
+          "cachedResultUrl": "/projects/4dZV7Oj21QH4pnIX/datatables/5nh0z4QEqGtCV15w"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($json.message.chat.id) }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -592,
+        -80
+      ],
+      "id": "de8b2934-fed9-41e8-bbae-06d91246e395",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch"
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -208,
+        -208
+      ],
+      "id": "89395024-1413-486e-a9a2-6f2eba150701",
+      "name": "Merge",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst texto = String($json.message?.text ?? \"\").trim();\n\nconst normalizado = texto\n  .normalize(\"NFD\")\n  .replace(/[\\u0300-\\u036f]/g, \"\")\n  .toLowerCase()\n  .replace(/\\s+/g, \" \");\n\nlet tipo = \"\";\nlet periodo = \"\";\nlet esSaludo = false;\n\nif (/\\b(sgl|sencilla|individual|single)\\b/.test(normalizado)) {\n  tipo = \"SGL\";\n} else if (/\\b(dbl|doble|double)\\b/.test(normalizado)) {\n  tipo = \"DBL\";\n}\n\nif (/lunes a viernes|de lunes a viernes|entre semana|dias laborables/.test(normalizado)) {\n  periodo = \"LUNES - VIERNES\";\n} else if (/fin de semana/.test(normalizado)) {\n  periodo = \"FIN DE SEMANA\";\n}\n\nconst esRespuestaSimple =\n  /^(sgl|sencilla|individual|single|dbl|doble|double|lunes a viernes|de lunes a viernes|entre semana|dias laborables|fin de semana|el fin de semana)$/.test(normalizado);\n\nesSaludo =\n  /^(hola|buenos dias|buenas tardes|buenas noches|hey|buenas|saludos)$/.test(normalizado);\n\nreturn {\n  json: {\n    ...$json,\n    respuesta_simple: esRespuestaSimple,\n    tipo_respuesta: tipo,\n    periodo_respuesta: periodo,\n    es_saludo: esSaludo\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        48,
+        -208
+      ],
+      "id": "4cdab55c-a7ca-435a-9356-d8c51c10d51f",
+      "name": "Interpretar respuesta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1c648c5b-249c-494d-b599-a60729d17285",
+              "leftValue": "={{ $json.respuesta_simple }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        688,
+        -208
+      ],
+      "id": "07db02c9-dc46-4fee-a1d1-918a9414f40a",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "\nconst original = $(\"Merge\").first().json;\nconst detectado = $(\"Interpretar respuesta\").first().json;\n\nconst texto = String(detectado.message?.text ?? \"\").trim();\n\nconst empresaAnterior = String(original.empresa ?? \"\").trim();\nconst hotelAnterior = String(original.hotel ?? \"\").trim();\nconst periodoAnterior = String(original.periodo ?? \"\").trim().toUpperCase();\nconst tipoAnterior = String(original.tipo_habitacion ?? \"\").trim().toUpperCase();\n\nconst normalizar = (valor) => String(valor ?? \"\").trim().toUpperCase();\n\nconst empresaTexto = texto.match(/\\bABB COLOMBIA LTDA\\b/i)\n  ? \"ABB COLOMBIA LTDA\"\n  : \"\";\n\nconst hotelTexto = texto.match(/\\bGHL HOTEL CAPITAL\\b/i)\n  ? \"GHL HOTEL CAPITAL\"\n  : \"\";\n\nconst empresaNueva = empresaTexto || empresaAnterior;\nconst hotelNuevo = hotelTexto || hotelAnterior;\n\nconst periodoNuevo =\n  detectado.periodo_respuesta ||\n  periodoAnterior;\n\nconst tipoNuevo =\n  detectado.tipo_respuesta ||\n  tipoAnterior;\n\nconst empresa = empresaNueva;\nconst hotel = hotelNuevo;\nconst periodo = normalizar(periodoNuevo);\nconst tipo = normalizar(tipoNuevo);\n\nconst faltantes = [];\n\nif (!empresa || /^(ABB|ABB COLOMBIA)$/i.test(empresa)) {\n  faltantes.push(\"nombre completo de la empresa\");\n}\n\nif (!hotel || /^(CAPITAL|GHL)$/i.test(hotel)) {\n  faltantes.push(\"nombre completo del hotel\");\n}\n\nif (![\"LUNES - VIERNES\", \"FIN DE SEMANA\"].includes(periodo)) {\n  faltantes.push(\"periodo (lunes a viernes o fin de semana)\");\n}\n\nif (![\"SGL\", \"DBL\"].includes(tipo)) {\n  faltantes.push(\"tipo de habitación (SGL o DBL)\");\n}\n\nreturn {\n  json: {\n    ...original,\n    chat_id: String(\n      original.chat_id ??\n      detectado.message?.chat?.id ??\n      $(\"Telegram Trigger\").first().json.message.chat.id\n    ),\n    empresa,\n    hotel,\n    periodo,\n    tipo_habitacion: tipo,\n    valido: faltantes.length === 0,\n    faltantes\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -304
+      ],
+      "id": "bd6e8a99-461c-4395-9615-aa650e252650",
+      "name": "Combinar respuesta pendiente"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/consultar",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "hotel",
+              "value": "={{ $json.hotel }}"
+            },
+            {
+              "name": "periodo",
+              "value": "={{ $json.periodo }}"
+            },
+            {
+              "name": "tipo_habitacion",
+              "value": "={{ $json.tipo_habitacion }}"
+            },
+            {
+              "name": "empresa",
+              "value": "={{ $json.empresa }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1776,
+        -256
+      ],
+      "id": "369e1d82-8a6a-4767-aa53-cfd17404cf95",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5f6bdad0-f1e5-4317-8faf-eb9475e32c53",
+              "leftValue": "={{ $json.es_saludo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        256,
+        -208
+      ],
+      "id": "31471256-5e60-4dd8-9c69-5b9c4a120b12",
+      "name": "es_saludo"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "¡Hola! 👋 Soy tu asistente de tarifas hoteleras de ABB. ¿En qué puedo ayudarte?",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        -448
+      ],
+      "id": "562150d8-289d-4248-b0a9-18cdcfd28c08",
+      "name": "Send a text message2",
+      "webhookId": "5de5c100-ec7f-46da-b83f-ef77d1300c2d",
+      "credentials": {
+        "telegramApi": {
+          "id": "3JXx0agcPc4zpx5U",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "modificar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "29cbd639-aa40-4bd2-a251-6e6c0ac9b50c"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "modificar archivo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f1c077fa-2301-4bb9-b190-5d0525b2b594",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "tarifa",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Consultar tarifa"
+            }
+          ]
+        },
+        "options": {
+          "allMatchingOutputs": false
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        -192
+      ],
+      "id": "7b8c9d5b-6f83-4c73-b8f5-faa4f3f1a69c",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1CRDZAWqm83QMkRb",
+          "mode": "list",
+          "cachedResultName": "modificaciones_pendientes",
+          "cachedResultUrl": "/projects/4dZV7Oj21QH4pnIX/datatables/1CRDZAWqm83QMkRb"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ String($(\"Telegram Trigger\").item.json.message.chat.id) }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        -576
+      ],
+      "id": "9555f186-653a-4f60-8dc7-88c8ca65c444",
+      "name": "Get row(s)1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const mensaje = $(\"Telegram Trigger\").first().json.message;\nconst pendientes = $input.all();\n\nconst fila = pendientes.find(item =>\n  item.json &&\n  item.json.chat_id !== undefined\n);\n\nreturn {\n  json: {\n    chat_id: String(mensaje.chat.id),\n    mensaje_actual: String(mensaje.text ?? \"\").trim(),\n    tiene_pendiente: Boolean(fila),\n    datos_pendientes: fila ? fila.json : {}\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -576
+      ],
+      "id": "70c69008-8770-4e95-9f05-f332b1452883",
+      "name": "Preparar modificación"
+    },
+    {
+      "parameters": {
+        "text": "=={{ $('Preparar modificación').first().json.mensaje_actual }}",
+        "schemaType": "manual",
+        "inputSchema": "\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"accion\": {\n      \"type\": \"string\",\n      \"enum\": [\"editar_excel\"]\n    },\n    \"empresa\": {\n      \"type\": \"string\"\n    },\n    \"hotel\": {\n      \"type\": \"string\"\n    },\n    \"periodo\": {\n      \"type\": \"string\",\n      \"enum\": [\"LUNES - VIERNES\", \"FIN DE SEMANA\", \"\"]\n    },\n    \"tipo_habitacion\": {\n      \"type\": \"string\",\n      \"enum\": [\"SGL\", \"DBL\", \"\"]\n    },\n    \"valor\": {\n      \"type\": [\"number\", \"null\"]\n    }\n  },\n  \"required\": [\n    \"accion\",\n    \"empresa\",\n    \"hotel\",\n    \"periodo\",\n    \"tipo_habitacion\",\n    \"valor\"\n  ],\n  \"additionalProperties\": false\n}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1184,
+        -576
+      ],
+      "id": "c19ce1f5-a8c5-4eab-8b94-b202452d2448",
+      "name": "Information Extractor1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1184,
+        -384
+      ],
+      "id": "5b779035-8e51-4c6d-bad8-c3e3741f7623",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "LSbkBy6SLrUzWHgO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const extraido = $input.first().json.output;\n\nconst campos = {\n  empresa: extraido.empresa,\n  hotel: extraido.hotel,\n  periodo: extraido.periodo,\n  tipo_habitacion: extraido.tipo_habitacion,\n  valor: extraido.valor\n};\n\nconst faltantes = [];\n\nif (!campos.empresa?.trim()) faltantes.push(\"empresa\");\nif (!campos.hotel?.trim()) faltantes.push(\"hotel\");\nif (!campos.periodo?.trim()) faltantes.push(\"periodo\");\nif (!campos.tipo_habitacion?.trim()) faltantes.push(\"tipo de habitación\");\n\nif (\n  campos.valor === null ||\n  campos.valor === undefined ||\n  campos.valor === \"\"\n) {\n  faltantes.push(\"valor\");\n}\n\nconst preguntas = {\n  empresa: \"¿Para qué empresa necesitas modificar la tarifa? Indica el nombre completo.\",\n  hotel: \"¿En qué hotel deseas modificarla?\",\n  periodo: \"¿Para qué periodo: lunes a viernes o fin de semana?\",\n  tipo_habitacion: \"¿Qué tipo de habitación deseas modificar: SGL o DBL?\",\n  valor: \"¿Cuál es la nueva tarifa que deseas establecer?\"\n};\n\nreturn {\n  json: {\n    accion: extraido.accion,\n    empresa: campos.empresa,\n    hotel: campos.hotel,\n    periodo: campos.periodo,\n    tipo_habitacion: campos.tipo_habitacion,\n    valor: campos.valor,\n    faltantes,\n    pregunta: faltantes.length\n      ? preguntas[faltantes[0]]\n      : \"\",\n    completo: faltantes.length === 0\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        -576
+      ],
+      "id": "9ae74d50-e731-4997-85b4-8c44f3f82d3d",
+      "name": "Validar modificación"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $('Validar modificación').first().json.pregunta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1952,
+        -576
+      ],
+      "id": "5e13dbab-0bc6-474e-971d-225cc5b5f056",
+      "name": "Send a text message3",
+      "webhookId": "eeaea6e5-e412-4d88-9a3b-cedb6cb0eb00",
+      "credentials": {
+        "telegramApi": {
+          "id": "3JXx0agcPc4zpx5U",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "1CRDZAWqm83QMkRb",
+          "mode": "list",
+          "cachedResultName": "modificaciones_pendientes",
+          "cachedResultUrl": "/projects/4dZV7Oj21QH4pnIX/datatables/1CRDZAWqm83QMkRb"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chat_id",
+              "keyValue": "={{ $('Preparar modificación').first().json.chat_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Preparar modificación').first().json.chat_id }}",
+            "accion": "={{ $json.accion }}",
+            "archivo": "=PLANTILLA CONSULTA TARIFAS (1).xlsx",
+            "empresa": "={{ $json.empresa }}",
+            "hotel": "={{ $json.hotel }}",
+            "periodo": "={{ $json.periodo }}",
+            "tipo_habitacion": "={{ $json.tipo_habitacion }}",
+            "valor": "={{ $json.valor === null ? '' : String($json.valor) }}",
+            "faltantes": "={{ $json.faltantes.join(', ') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chat_id",
+              "displayName": "chat_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "accion",
+              "displayName": "accion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "archivo",
+              "displayName": "archivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "empresa",
+              "displayName": "empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "hotel",
+              "displayName": "hotel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "periodo",
+              "displayName": "periodo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tipo_habitacion",
+              "displayName": "tipo_habitacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "valor",
+              "displayName": "valor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "faltantes",
+              "displayName": "faltantes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1744,
+        -576
+      ],
+      "id": "bb27810f-ee7a-4b70-af55-7c88ef9b2d53",
+      "name": "Upsert row(s)1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        []
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Interpretar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar respuesta": {
+      "main": [
+        [
+          {
+            "node": "es_saludo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Combinar respuesta pendiente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combinar respuesta pendiente": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "es_saludo": {
+      "main": [
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message2": {
+      "main": [
+        []
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Preparar modificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar modificación": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor1": {
+      "main": [
+        [
+          {
+            "node": "Validar modificación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar modificación": {
+      "main": [
+        [
+          {
+            "node": "Upsert row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d31b9612-cd45-4f2f-b642-392c5df9d446",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "710d20c01704a55be9e3e4349e80d174c9547936032016dd3e5724fa66841974"
+  },
+  "nodeGroups": [],
+  "id": "Dg1I4GEfIwvJ5BrV",
+  "tags": []
+}
